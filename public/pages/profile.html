@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>My Profile • Local Art</title>
+	<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+	<header class="site-header">
+		<nav class="nav">
+			<div class="brand"><div class="logo"></div> Local Art</div>
+			<div class="nav-links"><a href="/">Home</a></div>
+		</nav>
+	</header>
+	<main class="container">
+		<h1>My Profile</h1>
+		<div id="info" class="panel" style="margin-bottom:18px"></div>
+		<div class="panel" style="margin-bottom:18px">
+			<h3>Notifications</h3>
+			<div id="notes"></div>
+		</div>
+		<div class="panel" style="margin-bottom:18px">
+			<h3>My Bids</h3>
+			<div id="bids"></div>
+		</div>
+		<div class="panel">
+			<h3>My Transactions</h3>
+			<div id="txs"></div>
+		</div>
+	</main>
+	<script src="/js/api.js"></script>
+	<script>
+		async function ensureUser() {
+			const me = await API.me();
+			if (!me) { location.href = '/pages/login.html'; return; }
+			document.getElementById('info').innerHTML = `
+				<div style="display:flex; gap:12px; align-items:center; justify-content:space-between">
+					<div>
+						<div class="title">${me.name}</div>
+						<div class="muted">${me.email} • ${me.role}</div>
+					</div>
+					<button class="btn secondary" id="logout">Logout</button>
+				</div>`;
+			document.getElementById('logout').addEventListener('click', () => { API.logout(); location.href = '/'; });
+		}
+		async function loadNotes() {
+			try {
+				const { notifications } = await API.request('/api/notifications');
+				document.getElementById('notes').innerHTML = notifications.map(n => `<div class="card"><div class="body"><div class="title">${n.type}</div><div class="muted">${n.message}</div></div></div>`).join('');
+			} catch (e) {}
+		}
+		async function loadBids() {
+			try {
+				const { bids } = await API.request('/api/me/bids');
+				document.getElementById('bids').innerHTML = bids.map(b => `<div class=\"card\"><div class=\"body\"><div class=\"title\">$${b.amount}</div><div class=\"muted\">Auction ${b.auctionId} • ${new Date(b.createdAt).toLocaleString()}</div></div></div>`).join('');
+			} catch (e) {}
+		}
+		async function loadTxs() {
+			try {
+				const { transactions } = await API.request('/api/me/transactions');
+				document.getElementById('txs').innerHTML = transactions.map(t => `<div class=\"card\"><div class=\"body\"><div class=\"title\">Receipt ${t.receipt}</div><div class=\"muted\">$${t.amount} • Auction ${t.auctionId}</div></div></div>`).join('');
+			} catch (e) {}
+		}
+		ensureUser().then(() => { loadNotes(); loadBids(); loadTxs(); });
+	</script>
+</body>
+</html>
+

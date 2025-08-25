@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Register • Local Art</title>
+	<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+	<header class="site-header">
+		<nav class="nav">
+			<div class="brand"><div class="logo"></div> Local Art</div>
+			<div class="nav-links"><a href="/">Home</a></div>
+		</nav>
+	</header>
+	<main class="container">
+		<h1>Create your account</h1>
+		<div class="panel" style="max-width:480px">
+			<div style="display:grid; gap:10px">
+				<input id="name" class="input" placeholder="Full name" />
+				<input id="email" class="input" placeholder="Email" type="email" />
+				<input id="password" class="input" placeholder="Password" type="password" />
+				<select id="role">
+					<option value="buyer">Buyer</option>
+					<option value="artist">Artist</option>
+				</select>
+				<button id="register-btn" class="btn">Register</button>
+				<div id="msg" class="muted"></div>
+			</div>
+		</div>
+	</main>
+	<script src="/js/api.js"></script>
+	<script>
+		document.getElementById('register-btn').addEventListener('click', async () => {
+			const payload = {
+				name: document.getElementById('name').value.trim(),
+				email: document.getElementById('email').value.trim(),
+				password: document.getElementById('password').value.trim(),
+				role: document.getElementById('role').value
+			};
+			const msg = document.getElementById('msg');
+			msg.textContent = '';
+			try {
+				await API.register(payload);
+				location.href = '/';
+			} catch (e) {
+				msg.textContent = e.message;
+			}
+		});
+	</script>
+</body>
+</html>
+

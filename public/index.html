@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Local Art Showcase & Auction</title>
+	<link rel="stylesheet" href="/css/style.css" />
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+	<header class="site-header">
+		<nav class="nav">
+			<div class="brand"><div class="logo"></div> Local Art</div>
+			<div class="nav-links">
+				<a href="/">Home</a>
+				<a id="nav-artist" href="/pages/artist.html" style="display:none">Artist</a>
+				<a id="nav-admin" href="/pages/admin.html" style="display:none">Admin</a>
+				<a id="nav-profile" href="/pages/profile.html" style="display:none">Profile</a>
+				<a id="nav-login" href="/pages/login.html">Login</a>
+				<a id="nav-register" href="/pages/register.html" class="btn">Register</a>
+			</div>
+		</nav>
+	</header>
+
+	<main class="container">
+		<section class="hero">
+			<div>
+				<h1>Discover, Bid, and Collect Local Art</h1>
+				<p>Support local artists and bring unique works into your collection. Real-time auctions, gorgeous gallery, and secure checkout.</p>
+				<div class="filters">
+					<input class="input" id="search" placeholder="Search artworks" />
+					<select id="filter-medium">
+						<option value="">All media</option>
+						<option>Oil</option>
+						<option>Acrylic</option>
+						<option>Watercolor</option>
+						<option>Digital</option>
+						<option>Photography</option>
+					</select>
+					<select id="filter-price">
+						<option value="">Any price</option>
+						<option value="0-99">Under $100</option>
+						<option value="100-499">$100 - $499</option>
+						<option value="500-999">$500 - $999</option>
+						<option value="1000-999999">$1000+</option>
+					</select>
+					<button class="btn" id="apply-filters">Apply</button>
+				</div>
+			</div>
+			<div class="panel">
+				<h3>Live Auctions</h3>
+				<div id="live-auctions" class="grid"></div>
+			</div>
+		</section>
+
+		<h2>Gallery</h2>
+		<div id="gallery" class="grid"></div>
+	</main>
+
+	<footer class="footer">© <span id="year"></span> Local Art. Made with ♥</footer>
+
+	<script src="/socket.io/socket.io.js"></script>
+	<script src="/js/api.js" defer></script>
+	<script src="/js/main.js" defer></script>
+	<script src="/js/gallery.js" defer></script>
+</body>
+</html>
+

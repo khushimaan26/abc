@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Admin Dashboard • Local Art</title>
+	<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+	<header class="site-header">
+		<nav class="nav">
+			<div class="brand"><div class="logo"></div> Local Art</div>
+			<div class="nav-links"><a href="/">Home</a></div>
+		</nav>
+	</header>
+	<main class="container">
+		<h1>Admin Overview</h1>
+		<div id="stats" class="panel"></div>
+	</main>
+	<script src="/js/api.js"></script>
+	<script>
+		async function ensureAdmin() {
+			const me = await API.me();
+			if (!me || me.role !== 'admin') { alert('Admin only'); location.href = '/pages/login.html'; }
+		}
+		async function load() {
+			const { usersCount, artworksCount, auctionsCount, bidsCount, transactionsCount } = await API.request('/api/admin/overview');
+			document.getElementById('stats').innerHTML = `
+				<div style="display:grid; grid-template-columns: repeat(5, 1fr); gap:12px">
+					<div class="card"><div class="body"><div class="muted">Users</div><div class="title">${usersCount}</div></div></div>
+					<div class="card"><div class="body"><div class="muted">Artworks</div><div class="title">${artworksCount}</div></div></div>
+					<div class="card"><div class="body"><div class="muted">Auctions</div><div class="title">${auctionsCount}</div></div></div>
+					<div class="card"><div class="body"><div class="muted">Bids</div><div class="title">${bidsCount}</div></div></div>
+					<div class="card"><div class="body"><div class="muted">Transactions</div><div class="title">${transactionsCount}</div></div></div>
+				</div>`;
+		}
+		ensureAdmin().then(load);
+	</script>
+</body>
+</html>
+
