@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Login • Local Art</title>
+	<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+	<header class="site-header">
+		<nav class="nav">
+			<div class="brand"><div class="logo"></div> Local Art</div>
+			<div class="nav-links"><a href="/">Home</a></div>
+		</nav>
+	</header>
+	<main class="container">
+		<h1>Welcome back</h1>
+		<div class="panel" style="max-width:420px">
+			<div style="display:grid; gap:10px">
+				<input id="email" class="input" placeholder="Email" type="email" />
+				<input id="password" class="input" placeholder="Password" type="password" />
+				<button id="login-btn" class="btn">Login</button>
+				<div id="msg" class="muted"></div>
+			</div>
+		</div>
+	</main>
+	<script src="/js/api.js"></script>
+	<script>
+		document.getElementById('login-btn').addEventListener('click', async () => {
+			const email = document.getElementById('email').value.trim();
+			const password = document.getElementById('password').value.trim();
+			const msg = document.getElementById('msg');
+			msg.textContent = '';
+			try {
+				await API.login(email, password);
+				location.href = '/';
+			} catch (e) {
+				msg.textContent = e.message;
+			}
+		});
+	</script>
+</body>
+</html>
+

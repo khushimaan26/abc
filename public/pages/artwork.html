@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Artwork • Local Art</title>
+	<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+	<header class="site-header">
+		<nav class="nav">
+			<div class="brand"><div class="logo"></div> Local Art</div>
+			<div class="nav-links"><a href="/">Home</a></div>
+		</nav>
+	</header>
+	<main class="container" id="app" style="display:grid; gap:18px"></main>
+	<script src="/socket.io/socket.io.js"></script>
+	<script src="/js/api.js"></script>
+	<script>
+		const qs = new URLSearchParams(location.search);
+		const id = qs.get('id');
+		let socket;
+		let auction;
+		let artwork;
+
+		function render(art) {
+			artwork = art;
+			const highest = auction?.highestBid?.amount ?? art.price ?? 0;
+			const time = auction ? countdown(auction.endsAtMs) : '';
+			document.getElementById('app').innerHTML = `
+				<div class="hero" style="align-items:start">
+					<div>
+						<img src="${art.imageUrl}" alt="${art.title}" style="width:100%; max-height:480px; object-fit:cover; border-radius:16px; border:1px solid #202a38" />
+					</div>
+					<div class="panel">
+						<h2>${art.title}</h2>
+						<p class="muted">${art.medium || ''}</p>
+						<p>${art.description || ''}</p>
+						<div class="muted">Artist: ${art.artistId}</div>
+						${auction ? `<div class="muted">Ends in <span id="timer">${time}</span></div>` : '<div class="muted">No live auction</div>'}
+						<div style="display:flex; gap:10px; align-items:center; margin-top:10px">
+							<input id="bid-amount" class="input" placeholder="Your bid" type="number" min="1" style="max-width:180px" />
+							<button id="bid-btn" class="btn">Place bid</button>
+							<div class="price" id="current">Current $${highest}</div>
+						</div>
+						<div style="display:flex; gap:10px; align-items:center; margin-top:10px">
+							<button id="follow-btn" class="btn secondary">Follow artist</button>
+							<button id="checkout-btn" class="btn" style="display:none">Checkout</button>
+						</div>
+					</div>
+				</div>
+				<div class="panel">
+					<h3>Reviews</h3>
+					<div id="reviews">${(art.reviews||[]).map(r => `<div class=\"card\"><div class=\"body\"><div class=\"title\">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div><div class=\"muted\">${r.comment||''}</div></div></div>`).join('')}</div>
+					<div style="margin-top:12px; display:grid; gap:8px; max-width:520px">
+						<select id="rev-rating">
+							<option value="5">5 - Excellent</option>
+							<option value="4">4 - Good</option>
+							<option value="3">3 - Average</option>
+							<option value="2">2 - Poor</option>
+							<option value="1">1 - Bad</option>
+						</select>
+						<textarea id="rev-comment" class="input" placeholder="Write a review..."></textarea>
+						<button id="rev-submit" class="btn">Submit review</button>
+						<div id="rev-msg" class="muted"></div>
+					</div>
+				</div>
+			`;
+			const btn = document.getElementById('bid-btn');
+			if (btn) btn.addEventListener('click', placeBid);
+			const followBtn = document.getElementById('follow-btn');
+			if (followBtn) followBtn.addEventListener('click', toggleFollow);
+			const revBtn = document.getElementById('rev-submit');
+			if (revBtn) revBtn.addEventListener('click', submitReview);
+			updateCheckoutVisibility();
+		}
+
+		function countdown(endsAtMs) {
+			const r = Math.max(0, endsAtMs - Date.now());
+			const m = Math.floor(r / 60000);
+			const s = Math.floor((r % 60000)/1000);
+			return `${m}m ${s}s`;
+		}
+
+		async function load() {
+			const { artwork } = await API.request(`/api/artworks/${id}`);
+			auction = artwork.auction || null;
+			render(artwork);
+			if (auction) startSockets();
+		}
+
+		function startSockets() {
+			socket = io();
+			if (API.state.token) socket.emit('auth', API.state.token);
+			socket.emit('join_auction', auction.id);
+			socket.on('auction_update', a => { if (a.id === auction.id) { auction = a; updateUI(); } });
+			socket.on('bid_accepted', ({ auction: a }) => { if (a.id === auction.id) { auction = a; updateUI(); } });
+			socket.on('auction_ended', a => { if (a.id === auction.id) { auction = a; updateUI(); } });
+			setInterval(() => updateTimer(), 1000);
+		}
+
+		function updateUI() {
+			const cur = document.getElementById('current');
+			if (cur && auction) cur.textContent = `Current $${auction.highestBid ? auction.highestBid.amount : auction.startingPrice}`;
+			updateCheckoutVisibility();
+		}
+
+		function updateTimer() {
+			const t = document.getElementById('timer');
+			if (t && auction) t.textContent = countdown(auction.endsAtMs);
+		}
+
+		async function placeBid() {
+			const amt = Number(document.getElementById('bid-amount').value);
+			if (!API.state.token) { alert('Please login first'); return; }
+			if (socket) {
+				socket.emit('place_bid', { token: API.state.token, auctionId: auction.id, amount: amt });
+			} else {
+				try { await API.request(`/api/auctions/${auction.id}/bid`, { method: 'POST', body: { amount: amt } }); } catch (e) { alert(e.message); }
+			}
+		}
+
+		async function toggleFollow() {
+			if (!API.state.token) { alert('Please login first'); return; }
+			try {
+				await API.request(`/api/artists/${artwork.artistId}/follow`, { method: 'POST' });
+				alert('Following artist');
+			} catch (e) { alert(e.message); }
+		}
+
+		async function submitReview() {
+			if (!API.state.token) { alert('Please login first'); return; }
+			const rating = Number(document.getElementById('rev-rating').value || 5);
+			const comment = document.getElementById('rev-comment').value.trim();
+			const msg = document.getElementById('rev-msg');
+			msg.textContent = '';
+			try {
+				await API.request(`/api/artists/${artwork.artistId}/reviews`, { method: 'POST', body: { rating, comment } });
+				msg.textContent = 'Review submitted';
+				load();
+			} catch (e) { msg.textContent = e.message; }
+		}
+
+		function updateCheckoutVisibility() {
+			const btn = document.getElementById('checkout-btn');
+			if (!btn || !auction) return;
+			const isEnded = auction.status === 'ended' || Date.now() >= auction.endsAtMs;
+			const isWinner = auction.highestBid && API.state.user && auction.highestBid.userId === API.state.user.id;
+			btn.style.display = isEnded && isWinner ? '' : 'none';
+			if (btn.style.display !== 'none') {
+				btn.onclick = async () => {
+					try { await API.request('/api/payments/checkout', { method: 'POST', body: { auctionId: auction.id } }); alert('Payment successful'); } catch (e) { alert(e.message); }
+				};
+			}
+		}
+
+		load();
+	</script>
+</body>
+</html>

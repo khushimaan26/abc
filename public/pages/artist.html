@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Artist Dashboard • Local Art</title>
+	<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+	<header class="site-header">
+		<nav class="nav">
+			<div class="brand"><div class="logo"></div> Local Art</div>
+			<div class="nav-links"><a href="/">Home</a></div>
+		</nav>
+	</header>
+	<main class="container">
+		<h1>Artist Dashboard</h1>
+		<div class="panel" style="margin-bottom:18px">
+			<h3>Upload Artwork</h3>
+			<div style="display:grid; gap:8px; max-width:640px">
+				<input id="title" class="input" placeholder="Title" />
+				<input id="medium" class="input" placeholder="Medium (e.g., Oil)" />
+				<input id="price" class="input" placeholder="Price (optional)" type="number" />
+				<input id="imageUrl" class="input" placeholder="Image URL" />
+				<textarea id="description" class="input" placeholder="Description"></textarea>
+				<button id="upload-btn" class="btn">Upload</button>
+				<div id="msg" class="muted"></div>
+			</div>
+		</div>
+		<div class="panel">
+			<h3>Your Artworks</h3>
+			<div id="my-arts" class="grid"></div>
+		</div>
+	</main>
+	<script src="/js/api.js"></script>
+	<script>
+		async function ensureArtist() {
+			const user = await API.me();
+			if (!user || (user.role !== 'artist' && user.role !== 'admin')) {
+				alert('Artist access required.'); location.href = '/pages/login.html';
+			}
+		}
+		async function upload() {
+			const payload = {
+				title: document.getElementById('title').value.trim(),
+				description: document.getElementById('description').value.trim(),
+				medium: document.getElementById('medium').value.trim(),
+				price: Number(document.getElementById('price').value || 0),
+				imageUrl: document.getElementById('imageUrl').value.trim(),
+			};
+			const msg = document.getElementById('msg'); msg.textContent='';
+			try { await API.request('/api/artworks', { method: 'POST', body: payload }); msg.textContent='Uploaded!'; loadMine(); } catch(e){ msg.textContent = e.message; }
+		}
+		function renderArt(a) {
+			return `
+				<div class="card">
+					<img src="${a.imageUrl}" alt="${a.title}" />
+					<div class="body">
+						<div class="title">${a.title}</div>
+						<div class="muted">${a.medium || ''}</div>
+						<div style="display:flex; gap:8px; align-items:center">
+							<input class="input" placeholder="Start price" type="number" id="sp-${a.id}" style="max-width:140px" />
+							<input class="input" placeholder="Duration (s)" type="number" id="du-${a.id}" style="max-width:140px" value="300" />
+							<button class="btn" onclick="startAuction('${a.id}')">Start auction</button>
+						</div>
+					</div>
+				</div>`;
+		}
+		async function loadMine() {
+			const { artworks } = await API.request('/api/artworks');
+			const me = API.state.user;
+			const mine = artworks.filter(a => a.artistId === me.id);
+			document.getElementById('my-arts').innerHTML = mine.map(renderArt).join('');
+		}
+		async function startAuction(artworkId) {
+			const sp = Number(document.getElementById('sp-'+artworkId).value || 0);
+			const du = Number(document.getElementById('du-'+artworkId).value || 300);
+			try { await API.request('/api/auctions', { method: 'POST', body: { artworkId, startingPrice: sp, durationSeconds: du } }); alert('Auction started'); } catch(e){ alert(e.message); }
+		}
+		window.startAuction = startAuction;
+		document.getElementById('upload-btn').addEventListener('click', upload);
+		ensureArtist().then(loadMine);
+	</script>
+</body>
+</html>
+
